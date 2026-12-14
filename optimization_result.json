@@ -1,0 +1,12 @@
+{
+  "BestCoefficients": [
+    0.8811661920672573,
+    0.44469487822356857,
+    0.07193094026056451
+  ],
+  "BestQualityScore": 0.0003756705447594665,
+  "StopbandAttenuationDb": 68.5,
+  "IterationsCompleted": 98,
+  "ExecutionTimeMs": 934,
+  "IsConverged": true
+}

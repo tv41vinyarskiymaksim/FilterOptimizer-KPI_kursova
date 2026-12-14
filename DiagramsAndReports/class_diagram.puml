@@ -1,0 +1,88 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam monochrome false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+
+title Class Diagram: Об'єктна модель модуля оптимізації (C# / .NET)
+
+' --- Конфігураційні моделі та структури ---
+class OptimizationTaskConfig {
+    + FilterOrder: int
+    + SamplingFrequency: double
+    + CutoffFrequency: double
+    + MinCoefficientBound: double
+    + MaxCoefficientBound: double
+    + MaxIterations: int
+    + TargetTolerance: double
+    + ThreadCount: int
+    + Validate(): bool
+}
+
+class OptimizationResult {
+    + BestCoefficients: double[]
+    + BestQualityScore: double
+    + IterationsCompleted: int
+    + ExecutionTimeMs: long
+    + IsConverged: bool
+}
+
+' --- Інтерфейси ---
+interface IFilterTransferFunction {
+    + ComputeMagnitudeResponse(omega: double, coefficients: double[]): double
+    + EvaluateObjectiveFunction(coefficients: double[]): double
+}
+
+interface IGlobalOptimizer {
+    + Optimize(config: OptimizationTaskConfig): OptimizationResult
+}
+
+' --- Реалізація математичного ядра FSF ---
+class FrequencySamplingFilter implements IFilterTransferFunction {
+    - _filterOrder: int
+    - _cutoffFrequency: double
+    + FrequencySamplingFilter(order: int, cutoff: double)
+    + ComputeMagnitudeResponse(omega: double, coefficients: double[]): double
+    + EvaluateObjectiveFunction(coefficients: double[]): double
+    - CalculateTransitionBandError(coefficients: double[]): double
+}
+
+' --- Реалізація оптимізатора з розпаралелюванням ---
+class ParallelConstrainedOptimizer implements IGlobalOptimizer {
+    - _filterFunction: IFilterTransferFunction
+    + ParallelConstrainedOptimizer(filterFunction: IFilterTransferFunction)
+    + Optimize(config: OptimizationTaskConfig): OptimizationResult
+    - EvaluatePopulationParallel(population: double[][], scores: double[]): void
+    - MutateAndCrossover(index: int, config: OptimizationTaskConfig): double[]
+}
+
+' --- Сервіс бенчмаркінгу та профілювання ---
+class OptimizationBenchmarker {
+    - _optimizer: IGlobalOptimizer
+    + OptimizationBenchmarker(optimizer: IGlobalOptimizer)
+    + RunScalabilityTest(config: OptimizationTaskConfig, maxThreads: int): Dictionary<int, long>
+    + CalculateSpeedup(singleThreadMs: long, multiThreadMs: long): double
+}
+
+' --- Контролер бекенду / Фасад ---
+class FilterOptimizationService {
+    - _optimizer: IGlobalOptimizer
+    - _benchmarker: OptimizationBenchmarker
+    + FilterOptimizationService()
+    + ExecuteTask(config: OptimizationTaskConfig): OptimizationResult
+    + RunDiagnostics(config: OptimizationTaskConfig): void
+}
+
+' --- Зв'язки класів ---
+ParallelConstrainedOptimizer o--> IFilterTransferFunction : використовує
+OptimizationBenchmarker o--> IGlobalOptimizer : профілює
+FilterOptimizationService *--> IGlobalOptimizer
+FilterOptimizationService *--> OptimizationBenchmarker
+
+ParallelConstrainedOptimizer ..> OptimizationTaskConfig : приймає
+ParallelConstrainedOptimizer ..> OptimizationResult : повертає
+OptimizationBenchmarker ..> OptimizationResult : аналізує
+FilterOptimizationService ..> OptimizationTaskConfig
+
+@enduml

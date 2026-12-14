@@ -1,0 +1,58 @@
+@startuml
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam monochrome false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+
+title Component Diagram: Архітектура модуля оптимізації передавальної функції цифрового фільтра
+
+' --- Зовнішні інтерфейси / Клієнти ---
+[Клієнтський застосунок / CLI] as CLI <<Client App>>
+[Тестовий фреймворк (xUnit / NUnit)] as TestRunner <<Test System>>
+
+' --- Межі основної системи (Бібліотеки) ---
+package "FilterOptimizer Package (Backend Library)" {
+    
+    interface "IFilterEvaluation" as IFilter
+    interface "IOptimizerEngine" as IOptimizer
+    interface "IBenchmarkService" as IBench
+
+    component [FilterOptimizer.Core] as Core <<Subsystem>>
+    note right of Core
+      - Розрахунок передавальної функції FSF
+      - Обчислення цільового функціоналу якості
+      - Валідація діапазонів коефіцієнтів
+    end note
+
+    component [FilterOptimizer.Optimization] as OptEngine <<Subsystem>>
+    note right of OptEngine
+      - Глобальна оптимізація при обмеженнях
+      - Диспетчер розпаралелювання обчислень
+      - Критерії збіжності
+    end note
+
+    component [FilterOptimizer.Benchmark] as BenchEngine <<Subsystem>>
+    note right of BenchEngine
+      - Профілювання часу виконання
+      - Оцінка масштабованості (1 vs N потоків)
+    end note
+
+    ' Внутрішні залежності компонентів
+    OptEngine ..> IFilter : використовує для розрахунку
+    Core -up- IFilter
+
+    OptEngine -up- IOptimizer
+    BenchEngine -up- IBench
+    BenchEngine ..> IOptimizer : тестує навантаженням
+}
+
+' Зв'язки зовнішніх споживачів
+CLI ..> IOptimizer : запускає задачу
+CLI ..> IBench : викликає виміри
+
+TestRunner ..> IFilter : перевірка формул (Unit)
+TestRunner ..> IOptimizer : інтеграційні тести
+TestRunner ..> IBench : верифікація NFR-01
+
+@enduml
